@@ -56,7 +56,7 @@ data class UpdateStatus(
  * Houdt de app bij: kijkt op GitHub of er een nieuwere build is, zet die klaar in `updates/` (met sha256-controle) en laat de app opnieuw
  * starten, waarna het startscript van de service de jar verwisselt (en terugdraait als de nieuwe niet gezond wordt). Bijwerken kan alleen
  * als de app als service draait (`HKH_SERVICE=1`, door de service gezet), anders zou het afsluiten de app alleen maar doden. Er wordt nooit
- * bijgewerkt terwijl een programma of een upload loopt. Elke nacht om 00:00 gebeurt dit vanzelf (instelbaar), zie [nightly].
+ * bijgewerkt terwijl een programma of een upload loopt. Elke nacht om 00:00 gebeurt dit vanzelf (instelbaar), zie [nightly]; tijdelijk ook elke 10 minuten, zie [frequent].
  * Ontwerp: docs/auto-update.md.
  */
 @Service
@@ -234,6 +234,20 @@ class UpdateService(
         if (pendingUntil != null) attempt()
     }
 
+    /**
+     * Tijdelijk, tot [FREQUENT_UNTIL]: elke 10 minuten kijken of er een nieuwere build is en dan meteen bijwerken, ook overdag. Robbert kan
+     * niet bij de server van HKH en wil tijdens het onderzoek naar de upload van images.exe (9 december 2026) snel een nieuwe versie kunnen
+     * neerzetten. Dezelfde schakelaar en dezelfde voorwaarden als 's nachts: alleen als service, en nooit terwijl een programma of upload loopt.
+     */
+    @Scheduled(initialDelay = 300_000, fixedDelay = 600_000)
+    fun frequent() {
+        if (!runsAsService || !settingsService.get().nightlyUpdate) return
+        if (!now().isBefore(FREQUENT_UNTIL) || pendingUntil != null || alreadyBusy() != null) return
+        val release = check() ?: return
+        if (!isNewer(release)) return
+        updateNow("de tussentijdse controle (elke 10 minuten, tot en met 16 december)", inline = true)?.let { event("Tussentijdse update wacht: $it") }
+    }
+
     internal fun attempt() {
         val until = pendingUntil ?: return
         if (now().isAfter(until)) {
@@ -259,6 +273,9 @@ class UpdateService(
         private val ZONE = ZoneId.of("Europe/Amsterdam")
         private val NIGHT_WINDOW = Duration.ofHours(3)
         private const val MAX_EVENTS = 20
+
+        /** Tot wanneer [frequent] elke 10 minuten controleert: een week vanaf 9 december 2026. Daarna alleen nog 's nachts. */
+        internal val FREQUENT_UNTIL: Instant = java.time.LocalDate.of(2026, 12, 17).atStartOfDay(ZONE).toInstant()
 
         /** Het buildnummer dat in een jar staat (`build-info.properties`), of null als dat er niet is. */
         internal fun jarBuildNumber(jar: Path): Int? = ZipFile(jar.toFile()).use { zip ->

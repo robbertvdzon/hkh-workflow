@@ -48,6 +48,9 @@ class FlowLogReporter(
         val stepStatus = mutableMapOf<String, String>()
         var last: SessionReport? = null
         val recordedRuns = mutableSetOf<Long>()
+
+        /** De afgeronde runs die door een nieuwe poging van hetzelfde programma zijn vervangen (bijvoorbeeld een crash en daarna Opnieuw). */
+        val earlierRuns = ArrayDeque<ObjectNode>()
         val numbers = mutableSetOf<String>()
 
         /** images.exe is in deze doorloop gestart: de records kunnen al in ZCBS staan. */
@@ -178,7 +181,13 @@ class FlowLogReporter(
             core.set("tijdmetingen", mapper.createArrayNode().also { out -> list.forEach { out.add("${TIME.format(it.at)}  ${it.text}") } })
         }
 
+        // Wat er na images.exe op de ftp-server staat, vergeleken met wat er lokaal is gemaakt.
+        f.uploadDiagnosis().takeIf { it.isNotEmpty() }?.let { list ->
+            core.set("uploadDiagnose", mapper.createArrayNode().also { out -> list.forEach { out.add(it) } })
+        }
+
         val consoles = mapper.createObjectNode().also { out -> current.consoles.forEach { (k, v) -> out.set(k, v) } }
+        if (current.earlierRuns.isNotEmpty()) consoles.set("eerdereRuns", mapper.createArrayNode().also { out -> current.earlierRuns.forEach { out.add(it) } })
         val coreJson = core.toString()
         val consolesJson = consoles.toString()
         val coreChanged = coreJson != current.core
@@ -253,8 +262,28 @@ class FlowLogReporter(
             put("uitvoer", cleaned.scrub(snap.output).takeLast(OUTPUT_CHARS))
             put("log", cleaned.scrub(exeRunner.logText().orEmpty()).takeLast(OUTPUT_CHARS))
         }
+        if (key.startsWith("images") && !snap.running) ownLog(snap.command)?.let { (name, text) ->
+            node.put("eigenLogbestand", name)
+            node.put("eigenLog", cleaned.scrub(text).takeLast(OWN_LOG_CHARS))
+        }
+        // Een eerdere, afgeronde poging van hetzelfde programma blijft bewaard: anders verdwijnt het log van een crash bij Opnieuw.
+        current.consoles[key]?.takeIf { it.path("runId").asLong(-1) != snap.id }?.let { old ->
+            (old.get("log") as? tools.jackson.databind.node.StringNode)?.let { old.put("log", it.asString().takeLast(EARLIER_CHARS)) }
+            (old.get("uitvoer") as? tools.jackson.databind.node.StringNode)?.let { old.put("uitvoer", it.asString().takeLast(EARLIER_OUTPUT_CHARS)) }
+            current.earlierRuns.addLast(old)
+            while (current.earlierRuns.size > MAX_EARLIER) current.earlierRuns.removeFirst()
+        }
         current.consoles[key] = node
     }
+
+    /** Het logbestand dat images.exe zelf schrijft (`log-jjmmdd-uumm.txt` naast de exe): het nieuwste, met zijn naam. */
+    private fun ownLog(command: String): Pair<String, String>? = runCatching {
+        val dir = java.nio.file.Path.of(command.trim().trim('"')).parent ?: return@runCatching null
+        java.nio.file.Files.newDirectoryStream(dir, "log-*.txt").use { files ->
+            files.maxByOrNull { java.nio.file.Files.getLastModifiedTime(it) }
+        }?.let { it.fileName.toString() to String(java.nio.file.Files.readAllBytes(it), java.nio.charset.Charset.forName("windows-1252")) }
+    }.getOrNull()
+
 
     /**
      * Een programma dat als lopend is vastgelegd maar intussen klaar is zonder dat het eindigen is gezien (het volgende programma
@@ -275,6 +304,12 @@ class FlowLogReporter(
         const val MIN_MILLIS = 2_500L
         const val CONSOLE_MILLIS = 6_000L
         const val OUTPUT_CHARS = 150_000
+
+        // Het meldpunt van hkh-admin weigert een bericht boven 1 MB: de eerdere runs blijven daarom klein.
+        const val EARLIER_CHARS = 20_000
+        const val EARLIER_OUTPUT_CHARS = 8_000
+        const val OWN_LOG_CHARS = 10_000
+        const val MAX_EARLIER = 4
         val TIME: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(java.time.ZoneId.systemDefault())
     }
 }

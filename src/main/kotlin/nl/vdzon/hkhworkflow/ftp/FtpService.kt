@@ -28,4 +28,7 @@ interface FtpService {
 
     /** Welke van [paths] op de server staan, of null als de server niet te bereiken is. */
     fun existing(paths: Collection<String>): Set<String>?
+
+    /** De grootte in bytes van elk van [paths] op de server (null als het bestand er niet staat), of null als de server niet te bereiken is. Leest alleen. */
+    fun sizes(paths: Collection<String>): Map<String, Long?>?
 }

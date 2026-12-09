@@ -17,6 +17,10 @@ Oorspronkelijk voorstel van 31 oktober 2026, Robbert en Claude.
   programma draait (zie §6).
 - **Elke nacht om 00:00** (Europe/Amsterdam) controleert de app zelf en werkt bij als er een nieuwere build is. Is er dan nog iemand bezig, dan elke 10 minuten opnieuw tot ongeveer 03:00; daarna
   slaat hij die nacht over en meldt dat in het logboek. Een schakelaar in Beheer zet dit aan of uit.
+- **Tijdelijk, tot en met 16 december 2026: ook elke 10 minuten.** Robbert kan niet bij de server van HKH en wil tijdens het onderzoek naar de upload van images.exe snel
+  een nieuwe versie kunnen neerzetten. Vijf minuten na de start en daarna elke 10 minuten kijkt de app op GitHub; is er een nieuwere build, dan werkt hij meteen bij, ook overdag
+  (`UpdateService.frequent`, einddatum `FREQUENT_UNTIL`). Dezelfde schakelaar en dezelfde voorwaarden als 's nachts: nooit terwijl een programma of upload loopt. Staat iemand
+  tussen twee stappen in, dan is de app ongeveer een halve minuut weg en gaat de doorloop daarna verder vanuit `sessie.json`. Na 16 december doet dit niets meer; de code mag dan weg.
 - **Eerst de service:** voordat de updater gebouwd wordt is getest of de app (met `images.exe` en `pdf2zcbs.exe`) als Windows-service goed werkt. Dat werkt (testlaptop, 2 november).
 
 ## 1. Wat we willen

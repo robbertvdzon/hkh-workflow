@@ -109,6 +109,13 @@ class DefaultFtpService(private val settingsService: SettingsService) : FtpServi
     override fun existing(paths: Collection<String>): Set<String>? =
         runCatching { connect(settingsService.get(), 5_000) { ftp -> paths.filter { ftp.fileExists(it) }.toSet() } }.getOrNull()
 
+    /** De grootte van elk van deze volledige paden op de ftp-server; null als de server niet te bereiken of niet ingesteld is. */
+    override fun sizes(paths: Collection<String>): Map<String, Long?>? {
+        val s = settingsService.get()
+        if (configProblems(s).isNotEmpty()) return null
+        return runCatching { connect(s, 5_000) { ftp -> paths.associateWith { ftp.getSize(it)?.trim()?.toLongOrNull() } } }.getOrNull()
+    }
+
     private fun configProblems(s: WorkflowSettings): List<String> = buildList {
         if (s.ftpHost.isBlank()) add("Ftp-host is niet ingesteld.")
         if (s.ftpUser.isBlank()) add("Ftp-gebruiker is niet ingesteld.")

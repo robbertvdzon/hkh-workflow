@@ -65,6 +65,21 @@ class FtpServiceTest {
     }
 
     @Test
+    fun `sizes reads the size of each file and null for a missing one`() {
+        Files.write(serverRoot.resolve("public_html/archief/ocr/1.txt"), ByteArray(180))
+
+        val sizes = service.sizes(listOf("/public_html/archief/ocr/1.txt", "/public_html/archief/ocr/2.txt"))
+
+        assertEquals(mapOf<String, Long?>("/public_html/archief/ocr/1.txt" to 180L, "/public_html/archief/ocr/2.txt" to null), sizes)
+    }
+
+    @Test
+    fun `sizes is null when the server is not configured or unreachable`() {
+        settings.save(settings.get().copy(ftpHost = ""))
+        assertEquals(null, service.sizes(listOf("/public_html/archief/ocr/1.txt")))
+    }
+
+    @Test
     fun `never overwrites an existing file and uploads nothing when the check fails`() {
         Files.writeString(serverRoot.resolve("public_html/archief/pdf/2.pdf"), "ORIGINEEL")
 

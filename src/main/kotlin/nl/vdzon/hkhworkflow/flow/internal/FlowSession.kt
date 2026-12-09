@@ -37,6 +37,39 @@ class FlowSession(
     private val aborted: AbortedLog = AbortedLog(settingsService),
     val timings: Timings = Timings(input.user, collection),
 ) {
+    /** De diagnose van de upload door images.exe, per run een blok regels (zie [UploadDiagnosis]); gaat mee in de melding aan hkh-admin. */
+    private val diagnosis = ArrayDeque<String>()
+
+    fun uploadDiagnosis(): List<String> = synchronized(diagnosis) { diagnosis.toList() }
+
+    /**
+     * Na images.exe: vergelijk de gemaakte afbeeldingen met wat er op de ftp-server staat en leg dat vast in het app-log en in de melding.
+     * Alleen lezen; een fout hierin mag de stap nooit raken.
+     */
+    private fun diagnoseUpload(step: Step, s: WorkflowSettings, code: Int?) {
+        try {
+            val l = FlowLayout(s, input)
+            val files = step.files.flatMap { f ->
+                listOf("small" to l.imgSmall(f), "large" to l.imgLarge(f), "100pct" to l.img100(f)).mapNotNull { (kind, path) ->
+                    path?.let { DiagnosedFile(f.number, kind, it, s.remoteImagesDir(kind) + "/${f.number}.jpg") }
+                }
+            }
+            if (files.isEmpty()) return
+            val begun = System.nanoTime()
+            val lines = UploadDiagnosis.lines(files, ftpService.sizes(files.map { it.remotePath }), s.perlioUnbuffered, code)
+            val wrong = lines.drop(1).any { "=> gelijk" !in it }
+            lines.forEach { if (wrong) log.warn("{}", it) else log.info("{}", it) }
+            val at = java.time.LocalTime.now().withNano(0)
+            synchronized(diagnosis) {
+                lines.forEach { diagnosis.addLast("$at  $it") }
+                while (diagnosis.size > 200) diagnosis.removeFirst()
+            }
+            timings.add("Diagnose upload images.exe", Timings.since(begun), "${files.size} bestanden vergeleken met de ftp-server")
+        } catch (e: Exception) {
+            log.warn("Diagnose van de upload door images.exe mislukt: {}", e.message)
+        }
+    }
+
     /** Wie deze doorloop heeft: de ZCBS-naam, of leeg voor de technische pagina van de beheerder. */
     val owner: String get() = input.user
 
@@ -157,6 +190,7 @@ class FlowSession(
         claimedSince = null
         val removed = removeEverything()
         timings.clear()
+        synchronized(diagnosis) { diagnosis.clear() }
         if (hadWork || removed > 0) timings.add("Opnieuw beginnen", Timings.since(begun), "$removed bestanden verwijderd uit de werkmappen")
     }
 
@@ -715,6 +749,8 @@ class FlowSession(
                     step.message = "Het programma is klaar, maar het afronden is mislukt: ${e.message ?: e.javaClass.simpleName}. Bekijk het log en kies Opnieuw."
                 }
             }
+            // Pas nadat de stap is afgerond, zodat de gebruiker er niet op wacht: ook na een crash, want dan staan er soms al bestanden.
+            if (step.type == StepType.IMAGES) diagnoseUpload(step, s, code)
             }
         }
     }
