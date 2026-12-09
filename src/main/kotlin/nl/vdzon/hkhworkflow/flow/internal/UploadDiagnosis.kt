@@ -34,8 +34,11 @@ internal object UploadDiagnosis {
      * De regels van de diagnose: eerst een samenvatting, dan één regel per bestand. [remoteSizes] is null als de ftp-server niet te bereiken
      * was; een grootte null betekent dat het bestand daar niet staat.
      */
-    fun lines(files: List<DiagnosedFile>, remoteSizes: Map<String, Long?>?, perlio: Boolean, exitCode: Int?): List<String> {
-        val head = "images.exe exitcode ${exitCode ?: "onbekend"}, PERLIO=:unix ${if (perlio) "aan" else "uit"}"
+    fun lines(files: List<DiagnosedFile>, remoteSizes: Map<String, Long?>?, perlio: Boolean, exitCode: Int?): List<String> =
+        lines(files, remoteSizes, "images.exe exitcode ${exitCode ?: "onbekend"}, PERLIO=:unix ${if (perlio) "aan" else "uit"}")
+
+    /** Als hierboven, met [head] als toelichting in de samenvatting. */
+    fun lines(files: List<DiagnosedFile>, remoteSizes: Map<String, Long?>?, head: String): List<String> {
         if (remoteSizes == null) return listOf("Diagnose upload ($head): de ftp-server was niet te bereiken, dus niets vergeleken.")
         var truncated = 0
         var atCtrlZ = 0
@@ -46,7 +49,7 @@ internal object UploadDiagnosis {
             val ctrlZ = if (local == null) -1L else firstCtrlZ(f.local)
             val remote = remoteSizes[f.remotePath]
             val verdict = when {
-                local == null -> "lokaal bestand ontbreekt"
+                local == null -> if (remote == null) { missing++; "lokaal bestand ontbreekt en NIET OP DE SERVER" } else "lokaal bestand ontbreekt, niet te vergelijken"
                 remote == null -> { missing++; "NIET OP DE SERVER" }
                 remote == local -> "gelijk"
                 remote < local && remote == ctrlZ -> { truncated++; atCtrlZ++; "AFGEKAPT precies op de eerste byte 1A" }
