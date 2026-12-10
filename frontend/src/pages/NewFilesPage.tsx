@@ -576,6 +576,10 @@ function NumbersChoice({ collection, act, busy }: { collection: string; act: Act
 function NumbersForm({ numbers, act, busy }: { numbers: { count: number; width: number; lastNumber: string | null; suggestion: string | null; ranges: { from: string; label: string; size: number | null; fits: boolean }[] }; act: Act; busy: boolean }) {
   const [start, setStart] = useState(numbers.suggestion ?? "")
   const input = useRef<HTMLInputElement>(null)
+  // Te kleine reeksen zijn toch niet te kiezen; standaard blijven ze weg zodat de lijst kort is.
+  const [onlyFitting, setOnlyFitting] = useState(true)
+  const tooSmall = numbers.ranges.filter((range) => !range.fits).length
+  const ranges = onlyFitting ? numbers.ranges.filter((range) => range.fits) : numbers.ranges
   const first = Number.parseInt(start, 10)
   const pad = (value: number) => String(value).padStart(numbers.width, "0")
   return (
@@ -588,14 +592,23 @@ function NumbersForm({ numbers, act, busy }: { numbers: { count: number; width: 
           Laatste record in ZCBS: <b className="font-mono">{numbers.lastNumber}</b>
         </p>
       )}
-      <Table className="max-h-75">
+      {tooSmall > 0 && (
+        <label className="flex items-center gap-2.5">
+          <input type="checkbox" className="size-4.5 shrink-0 accent-primary" checked={onlyFitting} onChange={(event) => setOnlyFitting(event.target.checked)} />
+          <span>
+            Reeksen die te klein zijn overslaan <span className="text-muted">({tooSmall})</span>
+          </span>
+        </label>
+      )}
+      {ranges.length === 0 && <Alert>Er is geen vrije reeks waar {numbers.count} bestanden in passen.</Alert>}
+      <Table>
         <TableHead columns={RANGE_COLUMNS}>
           <span>Vrije nummers</span>
           <span>Aantal</span>
           <span>Passen {numbers.count} bestanden?</span>
           <span />
         </TableHead>
-        {numbers.ranges.map((range) => (
+        {ranges.map((range) => (
           <TableRow key={range.from} columns={RANGE_COLUMNS} className={range.fits ? "" : "opacity-55"}>
             <span className="font-mono">{range.label}</span>
             <span>{range.size ?? "onbeperkt"}</span>
