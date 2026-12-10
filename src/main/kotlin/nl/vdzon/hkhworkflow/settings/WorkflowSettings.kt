@@ -41,6 +41,8 @@ data class WorkflowSettings(
     val leftoversFolder: String = "",
     /** Elke nacht om 00:00 automatisch bijwerken naar de nieuwste build (alleen als de app als service draait; zie `UpdateService`). */
     val nightlyUpdate: Boolean = true,
+    /** Mag hkh-admin een maplijst of bestanden opvragen voor onderzoek op afstand? Alleen lezen, alleen uit de eigen mappen (zie `FileRequestWorker`). */
+    val remoteFileRequests: Boolean = true,
     /**
      * Werk met de test-ZCBS (de Docker-container, zie tools/docker/zcbs) in plaats van het echte archief. Dit is de enige keuze:
      * het adres van ZCBS en de ftp-server volgen hieruit (zie [SettingsService.withEnvironment]) en worden zo ingevuld in [zcbsBaseUrl],

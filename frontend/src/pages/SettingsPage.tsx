@@ -38,6 +38,7 @@ function requestOf(s: Settings): SettingsRequest {
     imagesExe: s.imagesExe,
     pdf2zcbsExe: s.pdf2zcbsExe,
     perlioUnbuffered: s.perlioUnbuffered,
+    remoteFileRequests: s.remoteFileRequests,
     sourceFolders: s.sourceFolders,
     useTestZcbs: s.useTestZcbs,
     leftoversFolder: s.leftoversFolder,
@@ -94,6 +95,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
         </Text>
         <Check label={<b>Start met PERLIO=:unix</b>} checked={form.perlioUnbuffered} onChange={(value) => set("perlioUnbuffered", value)}>
           Zet de uitvoerbuffer van Perl uit, zodat de vragen van images.exe en pdf2zcbs.exe meteen zichtbaar zijn. Nodig voor automatisch uitvoeren. Invoer eindigt dan op LF.
+        </Check>
+        <Check label={<b>Bestanden opvragen voor onderzoek toestaan</b>} checked={form.remoteFileRequests ?? true} onChange={(value) => set("remoteFileRequests", value)}>
+          De beheerder van hkh-admin kan dan op afstand een maplijst of bestanden opvragen als er iets misgaat. De app leest alleen, alleen uit de werkmap, de back-upmappen, de mappen met scans en
+          zijn eigen logboek, en stuurt nooit instellingen met wachtwoorden. Elk verzoek staat in het app-log.
         </Check>
 
         <Group title="Bestanden van de server en ZCBS">

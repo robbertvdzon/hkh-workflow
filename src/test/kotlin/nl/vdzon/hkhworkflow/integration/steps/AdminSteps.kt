@@ -92,9 +92,53 @@ class AdminSteps {
         TestEnvironment.outside.findAll(WireMock.postRequestedFor(WireMock.urlPathEqualTo("/api/workflow-log/settings-changes"))).any { it.bodyAsString.contains(folder) }
     }
 
+    /** Zet één verzoek klaar zoals hkh-admin dat doet; de app haalt het bij zijn volgende ronde op (daarna is er weer niets). */
+    private fun adminAsks(id: String, kind: String, paths: List<String>) {
+        val body = """[{"id":"$id","kind":"$kind","recursive":false,"paths":[${paths.joinToString(",") { "\"" + it.replace("\\", "\\\\") + "\"" }}]}]"""
+        TestEnvironment.outside.stubFor(
+            WireMock.get(WireMock.urlPathEqualTo("/api/workflow-log/file-requests")).inScenario(id).whenScenarioStateIs(com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED)
+                .willReturn(WireMock.okJson(body)).willSetStateTo("opgehaald"),
+        )
+        TestEnvironment.outside.stubFor(WireMock.get(WireMock.urlPathEqualTo("/api/workflow-log/file-requests")).inScenario(id).whenScenarioStateIs("opgehaald").willReturn(WireMock.okJson("[]")))
+    }
+
+    private fun results(id: String) = TestEnvironment.outside.findAll(WireMock.postRequestedFor(WireMock.urlPathEqualTo("/api/workflow-log/file-requests/$id/result"))).map { it.bodyAsString }
+
+    @When("hkh-admin asks for the contents of the folder with the scans of Jelly")
+    fun asksListing() = adminAsks(LIST_ID, "LIST", listOf(TestEnvironment.scans.resolve("Jelly").toString()))
+
+    @Then("hkh-admin receives a list with {string}")
+    fun receivesListing(name: String) = Await.until("de maplijst voor hkh-admin", seconds = 30) { results(LIST_ID).any { it.contains(name) && it.contains("\"entries\"") } }
+
+    @When("hkh-admin asks for the file {string} of Jelly and for the settings file")
+    fun asksFiles(name: String) {
+        TestEnvironment.outside.stubFor(WireMock.put(WireMock.urlPathEqualTo("/api/workflow-log/file-requests/$FILES_ID/files")).willReturn(WireMock.okJson("""{"received":1}""")))
+        adminAsks(FILES_ID, "FILES", listOf(TestEnvironment.scans.resolve("Jelly").resolve(name).toString(), TestEnvironment.settingsFile.toString()))
+    }
+
+    @Then("hkh-admin receives the contents of {string}")
+    fun receivesFile(name: String) {
+        val expected = java.nio.file.Files.readAllBytes(TestEnvironment.scans.resolve("Jelly").resolve(name))
+        Await.until("het bestand voor hkh-admin", seconds = 30) {
+            TestEnvironment.outside.findAll(WireMock.putRequestedFor(WireMock.urlPathEqualTo("/api/workflow-log/file-requests/$FILES_ID/files")))
+                .any { it.queryParameter("path").firstValue().endsWith(name) && it.body.contentEquals(expected) }
+        }
+    }
+
+    @Then("hkh-admin hears that the settings file is refused")
+    fun settingsRefused() = Await.until("de weigering voor hkh-admin", seconds = 30) {
+        results(FILES_ID).any { it.contains("REFUSED") && it.contains(TestEnvironment.settingsFile.fileName.toString()) } &&
+            TestEnvironment.outside.findAll(WireMock.putRequestedFor(WireMock.urlPathEqualTo("/api/workflow-log/file-requests/$FILES_ID/files"))).none { it.queryParameter("path").firstValue().contains("settings") }
+    }
+
     @After("@wijzigt-instellingen")
     fun restoreSettings() {
         adminLoggedIn()
         changesLeftovers("")
+    }
+
+    private companion object {
+        const val LIST_ID = "0a000000-0000-4000-8000-000000000001"
+        const val FILES_ID = "0a000000-0000-4000-8000-000000000002"
     }
 }

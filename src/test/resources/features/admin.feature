@@ -18,6 +18,14 @@ Feature: The administrator
     Then the settings show "/tmp/resten-van-de-test" as the folder for leftovers
     And the workflow log hears that the folder for leftovers changed to "/tmp/resten-van-de-test"
 
+  Scenario: hkh-admin asks for the contents of a folder and for a file, for research from a distance
+    Given Jelly scanned "kerk.pdf"
+    When hkh-admin asks for the contents of the folder with the scans of Jelly
+    Then hkh-admin receives a list with "kerk.pdf"
+    When hkh-admin asks for the file "kerk.pdf" of Jelly and for the settings file
+    Then hkh-admin receives the contents of "kerk.pdf"
+    And hkh-admin hears that the settings file is refused
+
   Scenario: The administrator sees that a new version is available on GitHub
     Given the administrator is logged in
     When the administrator checks for a new version

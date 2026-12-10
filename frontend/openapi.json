@@ -2515,6 +2515,9 @@
           "perlioUnbuffered" : {
             "type" : "boolean"
           },
+          "remoteFileRequests" : {
+            "type" : [ "boolean", "null" ]
+          },
           "sourceFolders" : {
             "type" : "string"
           },
@@ -2570,6 +2573,9 @@
               "type" : "string"
             }
           },
+          "remoteFileRequests" : {
+            "type" : "boolean"
+          },
           "resolutions" : {
             "type" : "array",
             "items" : {
@@ -2592,7 +2598,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "collections", "ftpBaseDir", "ftpHost", "ftpPasswordSet", "ftpPort", "ftpUser", "imagesExe", "leftoversFolder", "pdf2zcbsExe", "perlioUnbuffered", "problems", "resolutions", "settingsFile", "sourceFolders", "testZcbsUrl", "useTestZcbs", "workFolder" ]
+        "required" : [ "collections", "ftpBaseDir", "ftpHost", "ftpPasswordSet", "ftpPort", "ftpUser", "imagesExe", "leftoversFolder", "pdf2zcbsExe", "perlioUnbuffered", "problems", "remoteFileRequests", "resolutions", "settingsFile", "sourceFolders", "testZcbsUrl", "useTestZcbs", "workFolder" ]
       },
       "SourceFileResponse" : {
         "type" : "object",

@@ -54,6 +54,8 @@ object TestEnvironment {
         registry.add("hkh.workflow.console-charset") { "UTF-8" }
         registry.add("hkh.workflow.test-admin-log-url") { outside.baseUrl() }
         registry.add("hkh.workflow.update-api") { outside.baseUrl() }
+        registry.add("hkh.workflow.file-request-interval-ms") { "1000" }
+        registry.add("hkh.workflow.file-request-initial-ms") { "1000" }
     }
 
     /** Een schone stand voor het volgende scenario, voor zover die buiten de app ligt. */
