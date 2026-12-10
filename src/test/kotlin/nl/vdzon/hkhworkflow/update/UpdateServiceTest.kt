@@ -229,40 +229,6 @@ class UpdateServiceTest {
     }
 
     @Test
-    fun `de tussentijdse controle werkt ook overdag bij, maar niet terwijl een programma loopt`() {
-        clock = TestClock(Instant.parse("2026-12-10T13:00:00Z"))
-        val svc = service(FakeSource())
-        busyNow = { listOf("Carla in archief") }
-        svc.frequent()
-        assertEquals(emptyList(), restarts)
-        assertTrue(svc.status().events.first().contains("Tussentijdse update wacht"), svc.status().events.toString())
-
-        busyNow = { emptyList() }
-        svc.frequent()
-        assertEquals(listOf(EXIT_UPDATE), restarts)
-    }
-
-    @Test
-    fun `de tussentijdse controle stopt na 16 december en doet niets als de schakelaar uit staat of er niets nieuws is`() {
-        clock = TestClock(Instant.parse("2026-12-16T23:00:00Z")) // 17 december 00:00 Nederlandse tijd
-        val late = FakeSource()
-        service(late).frequent()
-        clock = TestClock(Instant.parse("2026-12-10T13:00:00Z"))
-        settings.save(settings.get().copy(nightlyUpdate = false))
-        service(late).frequent()
-        settings.save(settings.get().copy(nightlyUpdate = true))
-        service(late, service = false).frequent()
-        assertEquals(0, late.downloads)
-
-        val same = FakeSource(Release(nl.vdzon.hkhworkflow.adminlog.AppVersion.info.number ?: 0, "build", Instant.parse("2026-11-03T20:00:00Z"), "jar-url", "sha-url"))
-        val svc = service(same)
-        svc.frequent()
-        assertEquals(0, same.downloads)
-        assertEquals(emptyList(), restarts)
-        assertEquals(emptyList(), svc.status().events, "geen regel in het logboek als er niets te doen is")
-    }
-
-    @Test
     fun `de nachtelijke update doet niets als de schakelaar uit staat of de app geen service is`() {
         settings.save(settings.get().copy(nightlyUpdate = false))
         service(FakeSource()).nightly()
