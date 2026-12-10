@@ -424,14 +424,18 @@ class ProcessExeRunner(charsetName: String, logDir: String) : ExeRunner {
         try {
             InputStreamReader(run.process.inputStream, charset).use { reader ->
                 val buffer = CharArray(4096)
+                val ansi = AnsiFilter()
                 while (true) {
                     val n = reader.read(buffer)
                     if (n < 0) break
-                    val chunk = String(buffer, 0, n)
+                    val raw = String(buffer, 0, n)
                     run.charsReceived += n
                     run.chunksReceived++
                     run.lastOutputNanos = System.nanoTime()
-                    run.logLine("OUT   $n tekens: ${quote(chunk)}")
+                    // Het runlog houdt de ruwe uitvoer; het scherm en de herkenning van vragen krijgen de tekst zonder besturingscodes.
+                    run.logLine("OUT   $n tekens: ${quote(raw)}")
+                    val chunk = ansi.feed(raw)
+                    if (chunk.isEmpty()) continue
                     synchronized(run.output) {
                         run.output.append(chunk)
                         appendSqueezed(run.sinceInput, chunk)
