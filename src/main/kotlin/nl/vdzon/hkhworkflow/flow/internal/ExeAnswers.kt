@@ -17,6 +17,13 @@ object ExeAnswers {
     const val SUBFOLDER_QUESTION = "Geef een ENTER/RETURN"
 
     /**
+     * Bestaat er op de webserver al een submap, dan vraagt images.exe iets anders: "Waar wilt u de images geuploaded hebben (kies 0-1)?".
+     * 0 is de root van de collectie, waar alle afbeeldingen staan. Een Enter betekent hier juist een nieuwe submap maken, dus zonder dit
+     * antwoord bleef automatisch uitvoeren op deze vraag staan (test bij HKH, 9 december 2026).
+     */
+    const val SUBFOLDER_CHOICE_QUESTION = "Waar wilt u de images geuploaded hebben"
+
+    /**
      * pdf2zcbs.exe vraagt bij HKH niets zolang `pdf2zcbs.ini` ernaast staat. Zonder die ini zijn dit de vragen (docs/050.pdf, hoofdstuk 3).
      */
     val PDF2ZCBS = listOf(
@@ -45,6 +52,7 @@ object ExeAnswers {
         AutoAnswer(RECORDS_QUESTION, "j"),
         AutoAnswer("VERWIJDEREN (tijdelijk) PC-bestand", "j"),
         AutoAnswer(SUBFOLDER_QUESTION, ""),
+        AutoAnswer(SUBFOLDER_CHOICE_QUESTION, "0"),
         AutoAnswer("om dit DOS-window te verlaten", ""),
     ) + SAFETY
 }

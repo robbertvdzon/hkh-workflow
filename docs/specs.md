@@ -451,6 +451,7 @@ uit). Net als de echte programma's **leegt pdf2zcbs.pl de map `output/` bij elke
 | PERLIO op Windows uit (10 december 2026) | De oorzaak van de afgekapte afbeeldingen is weggenomen: de app start images.exe en pdf2zcbs.exe op Windows nooit meer met `PERLIO=:unix`, wat er ook is ingesteld (`perlioActive()`). Dat hoeft dus niet op de server van HKH te worden uitgezet. Getest op de testlaptop met de instelling uit: de invoer van 12047 t/m 12051 liep goed door (de vragen verschijnen direct, automatisch antwoorden werkt) en alle 15 afbeeldingen kwamen volledig aan; die van 12050 en 12051 zijn gelijk aan de bestanden die de server van HKH had gemaakt. Nog open: de submapvraag "kies 0-1" wordt niet automatisch beantwoord, en de 15 afbeeldingen op de echte website moeten nog worden vervangen. |
 | Vrije nummers zonder eigen scrollbox (10 december 2026) | Bij stap 3 (Nummers) scrolt de lijst met vrije nummers mee met de pagina in plaats van in een eigen vak. Een vinkje "Reeksen die te klein zijn overslaan" (standaard aan, alleen zichtbaar als er zulke reeksen zijn) laat de reeksen weg waar de gekozen bestanden niet in passen. |
 | Besturingscodes uit de programma-uitvoer (10 december 2026) | Het echte images.exe stuurt kleurcodes (`ESC[36m`) en cursorcodes (`ESC[s`, `ESC[u`) mee; in de app stonden die als `[36m` en `[u` tussen de tekst. `AnsiFilter` haalt ze uit de uitvoer voor het scherm en voor de herkenning van vragen; na "cursor terug" begint de volgende tekst op een nieuwe regel, zodat de voortgang onder elkaar staat. Het runlog houdt de ruwe uitvoer. |
+| Submapvraag krijgt altijd 0 (10 december 2026) | Bestaat er op de webserver een submap (bij HKH de lege map `0`), dan vraagt images.exe "Waar wilt u de images geuploaded hebben (kies 0-1)?". De app antwoordt daar nu altijd `0` op: de root van de collectie, waar alle afbeeldingen staan (besluit van Robbert). Een Enter betekent bij deze vraag een nieuwe submap maken. |
 | Module `testrun` heet nu `flow` | De module bevat de hele flow Nieuwe bestanden; de naam kwam nog van de testpagina. Klassen mee hernoemd (`FlowService`, `FlowRun`, `FlowRunView`, `FlowFile`). De instelling `testFolder` houdt zijn naam, omdat die in het instellingenbestand van gebruikers staat. |
 
 ---
@@ -480,8 +481,8 @@ uit). Net als de echte programma's **leegt pdf2zcbs.pl de map `output/` bij elke
    Kijk in elk runlog of PERLIO werkt en of de vragen direct verschijnen.
 2. Als PERLIO niet werkt bij perl2exe: **pseudo-console** via JetBrains **pty4j** (Windows ConPTY), zodat het programma
    een echte console ziet (lost ook verborgen wachtwoordinvoer op).
-3. Uitzoeken: bij uploaden vraagt images.exe in welke submap de afbeeldingen moeten (kies 0-1, of een nieuwe submap). Als de
-   uitkomst vast is, een instelling of antwoordregel toevoegen; nu stopt de app bij die vraag en antwoord je zelf.
+3. ~~Uitzoeken: bij uploaden vraagt images.exe in welke submap de afbeeldingen moeten (kies 0-1, of een nieuwe submap).~~
+   Gedaan op 10 december 2026: de app antwoordt altijd `0` (de root).
 4. **Records aanmaken.** Volgens het stappenplan doet images.exe dat zelf (stap D). De app controleert alleen vooraf dat de nummers van de
    batch nog niet bestaan en erna dat ze bestaan; zie [specs-item-bekijken-bewerken.md](specs-item-bekijken-bewerken.md).
 4a. **Item bekijken en bewerken** met het ZCBS-formulier, voor de eerste run met Carla: [specs-item-bekijken-bewerken.md](specs-item-bekijken-bewerken.md).
