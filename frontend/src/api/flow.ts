@@ -120,6 +120,7 @@ export function flowActions(collection: string) {
     approveNumbers: () => unwrap(api.POST("/api/collections/{collection}/flow/numbers/approve", params)),
     run: (name: StepName, answers: "auto" | "manual") => unwrap(api.POST("/api/collections/{collection}/flow/steps/{step}/run", { ...step(name), body: { answers } })),
     retry: (name: StepName) => unwrap(api.POST("/api/collections/{collection}/flow/steps/{step}/retry", step(name))),
+    skip: (name: StepName) => unwrap(api.POST("/api/collections/{collection}/flow/steps/{step}/skip", step(name))),
     approve: (name: StepName) => unwrap(api.POST("/api/collections/{collection}/flow/steps/{step}/approve", step(name))),
     answer: (line: string) => unwrap(api.POST("/api/collections/{collection}/flow/console/input", { ...params, body: { line } })),
     stop: () => unwrap(api.POST("/api/collections/{collection}/flow/console/stop", params)),

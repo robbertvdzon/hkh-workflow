@@ -146,6 +146,7 @@ class FlowService(
     fun execute(stepId: Int, mode: RunMode, auto: Boolean = false) = current().execute(stepId, mode, auto)
     fun skip(stepId: Int) = current().skip(stepId)
     fun retry(stepId: Int) = current().retry(stepId)
+    fun skipFailedUpload(stepId: Int): String? = current().skipFailedUpload(stepId)
     fun view(): FlowRunView? = current().view()
     fun stepId(type: StepType): Int? = current().stepId(type)
     fun resultFile(kind: String, number: String): Path? = current().resultFile(kind, number)

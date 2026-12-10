@@ -591,6 +591,22 @@ class FlowSession(
     @Synchronized
     fun skip(stepId: Int) = update(stepId) { it.status = StepStatus.SKIPPED }
 
+    /**
+     * De gebruiker slaat een mislukte upload over, zodat de doorloop niet vastzit. Bedoeld voor als de tekst en pdf al op de server staan
+     * (de app overschrijft nooit); er wordt dan niets geüpload en wat er staat blijft staan. Alleen de upload, en alleen als die is mislukt.
+     * Geeft een melding terug als het niet mag.
+     */
+    @Synchronized
+    fun skipFailedUpload(stepId: Int): String? {
+        val step = run?.steps?.firstOrNull { it.id == stepId } ?: return "Er is nog geen doorloop gestart."
+        if (step.type != StepType.UPLOAD) return "Alleen de upload van tekst en pdf kan worden overgeslagen."
+        if (step.status != StepStatus.FAILED) return "De upload kan alleen worden overgeslagen als hij is mislukt."
+        log.warn("Stap {} (UPLOAD) overgeslagen door de gebruiker na: {}", step.id, step.message)
+        step.message = "Overgeslagen: er is niets geüpload. Wat al op de server stond is niet overschreven; controleer dat de tekst en de pdf daar bij deze records horen."
+        step.status = StepStatus.SKIPPED
+        return null
+    }
+
     @Synchronized
     fun retry(stepId: Int) = update(stepId) { it.status = StepStatus.PENDING; it.message = null }
 

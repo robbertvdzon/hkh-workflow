@@ -330,6 +330,14 @@ class FlowApiController(
         return stepOf(type)
     }
 
+    /** Slaat een mislukte upload over (de bestanden staan al op de server), zodat de doorloop verder kan met de back-up. */
+    @PostMapping("/steps/{step}/skip")
+    fun skip(@PathVariable("step") name: String): StepResponse {
+        val type = stepType(name)
+        flow.skipFailedUpload(stepId(type))?.let { throw ApiProblem(409, "cannot-skip", it) }
+        return stepOf(type)
+    }
+
     /** De gebruiker heeft gecontroleerd wat het programma heeft gemaakt: "ja, goed". */
     @PostMapping("/steps/{step}/approve")
     fun approve(@PathVariable("step") name: String): FlowResponse {

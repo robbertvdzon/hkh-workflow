@@ -760,6 +760,18 @@ function CurrentStep({ collection, flow, step, act, busy }: { collection: string
         {step.status === "FAILED" && (
           <div className="flex gap-2">
             {step.usesProgram && <LogButton collection={collection} program={step.label} />}
+            {name === "upload" && (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                title="Upload niets en ga door naar de back-up; wat al op de server staat blijft staan"
+                onClick={() => {
+                  if (window.confirm("De tekst en de pdf worden dan niet geüpload; wat al op de server staat blijft staan. Doe dit alleen als die bestanden bij deze records horen. Doorgaan?")) act((a) => a.skip(name))
+                }}
+              >
+                Overslaan
+              </Button>
+            )}
             <Button disabled={busy} onClick={() => act((a) => a.retry(name))}>
               Opnieuw
             </Button>

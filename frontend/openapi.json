@@ -929,6 +929,39 @@
         "tags" : [ "flow-api-controller" ]
       }
     },
+    "/api/collections/{collection}/flow/steps/{step}/skip" : {
+      "post" : {
+        "operationId" : "skip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "step",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "collection",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StepResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "flow-api-controller" ]
+      }
+    },
     "/api/collections/{collection}/flow/summary" : {
       "get" : {
         "operationId" : "summary",

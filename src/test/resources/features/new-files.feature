@@ -169,6 +169,22 @@ Feature: Putting new files in ZCBS
     Then Carla sees "Bestaat al op de server"
     And Carla sees "99068.pdf"
 
+  Scenario: A refused upload can be skipped, so the flow is not stuck
+    Given the server already has the file "archief/pdf/99068.pdf"
+    When Carla starts adding new files
+    And Carla picks "kerk.pdf" from Jelly
+    And Carla accepts the offered numbers
+    And Carla runs pdf2zcbs
+    And Carla approves the result
+    And Carla cannot skip the step images
+    And Carla runs images
+    And Carla approves the result
+    And Carla runs the upload
+    And Carla skips the upload
+    Then Carla sees "Overgeslagen: er is niets geüpload"
+    When Carla runs the backup
+    Then the backup has the pdf and the image of record 99068
+
   Scenario: Starting over leaves the originals alone
     When Carla starts adding new files
     And Carla picks "kerk.pdf" from Jelly

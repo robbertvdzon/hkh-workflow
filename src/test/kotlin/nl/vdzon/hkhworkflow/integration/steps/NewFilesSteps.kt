@@ -215,6 +215,17 @@ class NewFilesSteps {
     @When("{word} runs the upload")
     fun runsUpload(name: String) = run(World.actor(name), "upload")
 
+    @When("{word} skips the upload")
+    fun skipsUpload(name: String) {
+        val actor = World.actor(name)
+        assertEquals(200, actor.api.post("$flow/steps/upload/skip").status, actor.last.toString())
+    }
+
+    @When("{word} cannot skip the step {word}")
+    fun cannotSkip(name: String, step: String) {
+        assertEquals(409, World.actor(name).api.post("$flow/steps/$step/skip").status)
+    }
+
     @When("{word} runs the backup")
     fun runsBackup(name: String) = run(World.actor(name), "backup")
 
