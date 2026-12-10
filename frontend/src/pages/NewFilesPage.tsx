@@ -808,8 +808,7 @@ function ProgramConsole({ collection, act }: { collection: string; act: Act }) {
       {console.suspiciousSilence && (
         <Alert>
           {console.label?.includes("pdf2zcbs") && <b>Bij pdf2zcbs.exe is dat normaal als pdf2zcbs.ini de vragen al beantwoordt: het programma toont dan niets en klaar is klaar. </b>}
-          Er komt geen uitvoer (meer) terwijl het programma draait. Wacht het op een antwoord op een vraag die je niet ziet? Dan houdt het zijn uitvoer waarschijnlijk vast (buffering). Probeer blind een antwoord te sturen, of stop en
-          start opnieuw met PERLIO=:unix.
+          Er komt geen uitvoer (meer) terwijl het programma draait. Wacht het op een antwoord op een vraag die je niet ziet? Dan houdt het zijn uitvoer waarschijnlijk vast (buffering). Probeer blind een antwoord te sturen.
         </Alert>
       )}
       {suggested && (

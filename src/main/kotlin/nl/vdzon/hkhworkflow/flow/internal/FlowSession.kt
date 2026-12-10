@@ -56,7 +56,7 @@ class FlowSession(
             }
             if (files.isEmpty()) return
             val begun = System.nanoTime()
-            val lines = UploadDiagnosis.lines(files, ftpService.sizes(files.map { it.remotePath }), s.perlioUnbuffered, code)
+            val lines = UploadDiagnosis.lines(files, ftpService.sizes(files.map { it.remotePath }), s.perlioActive(), code)
             val wrong = lines.drop(1).any { "=> gelijk" !in it }
             lines.forEach { if (wrong) log.warn("{}", it) else log.info("{}", it) }
             val at = java.time.LocalTime.now().withNano(0)
@@ -707,7 +707,7 @@ class FlowSession(
         val programBegun = System.nanoTime()
         step.status = StepStatus.RUNNING
         step.message = "${copies.size} bestanden klaargezet" + (if (replaced > 0) " ($replaced overschreven)" else "")
-        val env = if (s.perlioUnbuffered) mapOf("PERLIO" to ":unix") else emptyMap()
+        val env = if (s.perlioActive()) mapOf("PERLIO" to ":unix") else emptyMap()
         val label = "${step.type.label} – ${step.activeFiles.size} ${if (step.activeFiles.size == 1) "bestand" else "bestanden"} (${step.fileNames})"
         exeRunner.start(exe, exeDir, label, mode, env, notes, autoAnswers, knownQuestions, forcedAnswers) { code ->
             Current.runAs(input.user.ifEmpty { null }, collection) {

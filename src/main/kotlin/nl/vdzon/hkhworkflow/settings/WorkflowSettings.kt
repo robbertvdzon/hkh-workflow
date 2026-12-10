@@ -31,7 +31,10 @@ data class WorkflowSettings(
     val imagesExe: String = "",
     /** Volledig pad naar pdf2zcbs.exe. */
     val pdf2zcbsExe: String = "",
-    /** Start de programma's met PERLIO=:unix zodat Perl zijn uitvoer niet buffert. */
+    /**
+     * Start de programma's met PERLIO=:unix zodat Perl zijn uitvoer niet buffert. Alleen voor de nep-programma's op Mac en Linux:
+     * op Windows doet de app dit nooit, zie [perlioActive].
+     */
     val perlioUnbuffered: Boolean = true,
     /** De ZCBS-collectie waarmee de app werkt: antwoord op "Kies de ZCBS-toepassing" en basis voor de ftp-mappen. Nu alleen het archief; niet instelbaar. */
     val collection: String = COLLECTION,
@@ -65,6 +68,12 @@ data class WorkflowSettings(
 ) {
     /** De instellingen van de collectie [name] (standaard die waar de app mee werkt). Een collectie zonder eigen instellingen krijgt de standaardwaarden. */
     fun collectionSettings(name: String = collection): CollectionSettings = collections[name] ?: CollectionSettings()
+
+    /**
+     * Of de programma's echt met PERLIO=:unix starten. Op Windows nooit: images.exe leest de afbeeldingen dan als tekst en Windows
+     * stopt bij de eerste byte 1A (Ctrl-Z), waardoor ze afgekapt op de website komen (test bij HKH, 9 december 2026).
+     */
+    fun perlioActive(os: String = System.getProperty("os.name")): Boolean = perlioUnbuffered && !os.lowercase().contains("win")
 
     fun backup100pctFolder(): String = collectionSettings().backup100pctFolder
     fun backupPdfFolder(): String = collectionSettings().backupPdfFolder

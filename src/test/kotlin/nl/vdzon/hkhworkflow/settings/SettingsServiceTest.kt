@@ -25,6 +25,15 @@ class SettingsServiceTest {
     }
 
     @Test
+    fun `op Windows start de app de programma's nooit met PERLIO, ook niet als het is aangezet`() {
+        val on = WorkflowSettings(perlioUnbuffered = true)
+        assertEquals(false, on.perlioActive("Windows 10"))
+        assertEquals(false, on.perlioActive("Windows Server 2019"))
+        assertEquals(true, on.perlioActive("Mac OS X"))
+        assertEquals(false, WorkflowSettings(perlioUnbuffered = false).perlioActive("Linux"))
+    }
+
+    @Test
     fun `de keuze voor de nachtelijke update blijft bewaard`() {
         val file = dir.resolve("settings.json")
         DefaultSettingsService(ObjectMapper(), WorkflowProperties(settingsFile = file.toString())).save(WorkflowSettings(nightlyUpdate = false))

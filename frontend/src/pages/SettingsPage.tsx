@@ -94,7 +94,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           (en gekozen afbeeldingen) komen in de submap <Mono>images</Mono> daarvan.
         </Text>
         <Check label={<b>Start met PERLIO=:unix</b>} checked={form.perlioUnbuffered} onChange={(value) => set("perlioUnbuffered", value)}>
-          Zet de uitvoerbuffer van Perl uit, zodat de vragen van images.exe en pdf2zcbs.exe meteen zichtbaar zijn. Nodig voor automatisch uitvoeren. Invoer eindigt dan op LF.
+          Zet de uitvoerbuffer van Perl uit, zodat de vragen van de nep-programma's op Mac en Linux meteen zichtbaar zijn. Op Windows doet de app dit nooit, ook niet als dit aanstaat: images.exe kapt de afbeeldingen dan af bij het versturen.
         </Check>
         <Check label={<b>Bestanden opvragen voor onderzoek toestaan</b>} checked={form.remoteFileRequests ?? true} onChange={(value) => set("remoteFileRequests", value)}>
           De beheerder van hkh-admin kan dan op afstand een maplijst of bestanden opvragen als er iets misgaat. De app leest alleen, alleen uit de werkmap, de back-upmappen, de mappen met scans en
