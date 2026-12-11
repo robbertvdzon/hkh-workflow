@@ -610,6 +610,46 @@ class FlowSession(
     @Synchronized
     fun retry(stepId: Int) = update(stepId) { it.status = StepStatus.PENDING; it.message = null }
 
+    /**
+     * Maakt de doorloop af op verzoek van hkh-admin: de upload van tekst en pdf en daarna de back-up met opruimen, precies zoals de knoppen dat doen.
+     * Alleen als de programma's klaar zijn; pdf2zcbs.exe en images.exe start dit nooit. Staat de controle van de uitvoer van images.exe nog open,
+     * dan geldt de opdracht als die controle (de beheerder heeft de bestanden dan zelf bekeken). Een upload die weigert stopt het afmaken, tenzij
+     * [skipFailedUpload]: dan wordt hij overgeslagen zoals met de knop Overslaan.
+     * @return of het gelukt is, en wat er is gedaan of waarom niet.
+     */
+    @Synchronized
+    fun finishRemotely(skipFailedUpload: Boolean): Pair<Boolean, String> {
+        val current = run ?: return false to "Deze doorloop is nog niet gestart: er zijn nog geen nummers gegeven."
+        if (busy()) return false to "Er loopt nog een programma of een stap in deze doorloop."
+        if (numbersPending(current)) return false to "De nummers zijn nog niet bevestigd; verder is er nog niets gedaan."
+        val done = mutableListOf<String>()
+        fun stopped(reason: String) = false to (done + reason).joinToString(" ")
+        while (true) {
+            val step = current.nextStep() ?: break
+            if (step.type != StepType.UPLOAD && step.type != StepType.CLEANUP) {
+                return stopped("De doorloop is nog niet bij de upload: ${step.type.label} is nog niet klaar (${step.status.label.lowercase()}). Dat kan alleen in de app zelf.")
+            }
+            if (current.gated && StepType.IMAGES !in current.reviewed) {
+                confirmReview(StepType.IMAGES)?.let { return stopped(it) }
+                log.warn("De uitvoer van images.exe is als gecontroleerd gemarkeerd door een opdracht van hkh-admin")
+                done += "De uitvoer van images.exe is als gecontroleerd gemarkeerd."
+                continue
+            }
+            if (step.status == StepStatus.FAILED) retry(step.id)
+            execute(step.id, RunMode.IN_APP)
+            when {
+                step.finished -> done += "${step.type.label}: ${step.message.orEmpty()}"
+                step.type == StepType.UPLOAD && skipFailedUpload && step.status == StepStatus.FAILED -> {
+                    val reason = step.message.orEmpty()
+                    skipFailedUpload(step.id)?.let { return stopped(it) }
+                    done += "Upload overgeslagen na: $reason"
+                }
+                else -> return stopped("${step.type.label} is niet gelukt: ${step.message.orEmpty()}")
+            }
+        }
+        return true to (done.ifEmpty { listOf("De doorloop was al klaar.") }).joinToString(" ")
+    }
+
     /** Een stap zonder bestanden om te verwerken (alleen afbeeldingen gekozen: geen tekst en pdf) slaat zichzelf over. */
     private fun skipStep(current: FlowRun, step: Step) {
         step.status = StepStatus.SKIPPED
@@ -831,7 +871,8 @@ class FlowSession(
     }
 
     /**
-     * Eerst de back-up van de 100pct en de pdf's (met hun recordnummer) en pas daarna het verwijderen, en alleen wat bij deze
+     * Eerst de back-up van de 100pct en de pdf's (met hun recordnummer), en van de small, large en tekst in de submappen `small`, `large` en
+     * `tekst` van de back-upmap van de 100pct (alles wat naar de website gaat), en pas daarna het verwijderen, en alleen wat bij deze
      * flow hoort: de mappen van de programma's en de kopieën in de invoermap. De originelen op K: blijven staan. Als laatste komt
      * er in het verwerkt-log te staan wat er klaar is.
      */
@@ -839,9 +880,17 @@ class FlowSession(
         val l = FlowLayout(s, input)
         step.status = StepStatus.RUNNING
         var copied = 0
+        var extra = 0
         step.files.forEach { f ->
             copied += backupCopy(l.img100(f)!!, l.backup!!)
             if (!f.isImage) copied += backupCopy(current.workDir.resolve(f.newName), l.backupPdf!!)
+            // Ook de rest van wat naar de website gaat, zodat herstel daar gewoon terugkopiëren is. Wat ontbreekt houdt het opruimen niet tegen.
+            listOf("small" to l.imgSmall(f), "large" to l.imgLarge(f), "tekst" to l.ocr(f).takeIf { !f.isImage }).forEach { (folder, file) ->
+                if (file != null && file.isRegularFile()) {
+                    copied += backupCopy(file, Files.createDirectories(l.backup.resolve(folder)))
+                    extra++
+                }
+            }
         }
         var removed = 0
         removed += deleteTree(l.p2zOutput()!!, l.p2z!!)
@@ -857,7 +906,8 @@ class FlowSession(
         processed.add(step.files.map { ProcessedFile(runId, now, itemEditService.user.orEmpty(), s.collection, it.number, it.by, it.folder, it.originalName) })
         step.status = StepStatus.DONE
         val backups = if (step.files.any { !it.isImage }) "${l.backup} en ${l.backupPdf}" else "${l.backup}"
-        step.message = "Back-up gemaakt in $backups ($copied nieuw), daarna $removed bestanden en mappen opgeruimd. " +
+        val also = if (extra > 0) " De small, large en tekst staan in submappen van ${l.backup}." else ""
+        step.message = "Back-up gemaakt in $backups ($copied nieuw), daarna $removed bestanden en mappen opgeruimd.$also " +
             "De ${step.files.size} bestanden staan in het verwerkt-log."
     }
 

@@ -26,6 +26,10 @@ Feature: The administrator
     Then hkh-admin receives the contents of "kerk.pdf"
     And hkh-admin hears that the settings file is refused
 
+  Scenario: The app only carries out the commands it knows
+    When hkh-admin gives the app the unknown command "RUN_SCRIPT"
+    Then hkh-admin hears that it is not done: "kent de opdracht RUN_SCRIPT niet"
+
   Scenario: The administrator sees that a new version is available on GitHub
     Given the administrator is logged in
     When the administrator checks for a new version

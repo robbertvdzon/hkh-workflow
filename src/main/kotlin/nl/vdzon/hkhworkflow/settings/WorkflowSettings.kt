@@ -46,6 +46,8 @@ data class WorkflowSettings(
     val nightlyUpdate: Boolean = true,
     /** Mag hkh-admin een maplijst of bestanden opvragen voor onderzoek op afstand? Alleen lezen, alleen uit de eigen mappen (zie `FileRequestWorker`). */
     val remoteFileRequests: Boolean = true,
+    /** Mag hkh-admin een opdracht op afstand geven? Alleen de vaste opdrachten die de app kent: nu bijwerken en een doorloop afmaken (zie `RemoteCommandWorker`). */
+    val remoteCommands: Boolean = true,
     /**
      * Werk met de test-ZCBS (de Docker-container, zie tools/docker/zcbs) in plaats van het echte archief. Dit is de enige keuze:
      * het adres van ZCBS en de ftp-server volgen hieruit (zie [SettingsService.withEnvironment]) en worden zo ingevuld in [zcbsBaseUrl],

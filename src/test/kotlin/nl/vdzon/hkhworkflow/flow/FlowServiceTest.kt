@@ -171,6 +171,9 @@ class FlowServiceTest {
     /** De invoermap van de gebruiker waar de test zijn bestanden neerzet (elke doorloop werkt in zijn eigen map). */
     private fun useUserFolder(): Path = inbox
 
+    /** De submappen van de back-upmap van de 100pct met de small, large en tekst. */
+    private val EXTRA_BACKUPS = setOf("small", "large", "tekst")
+
     private fun filesIn(path: Path): List<String> =
         if (Files.isDirectory(path)) path.listDirectoryEntries().map { it.name }.sorted() else emptyList()
 
@@ -243,7 +246,11 @@ class FlowServiceTest {
         // back-up en opruimen: eerst de back-up van 100pct en pdf, dan weg; de originelen op de bron blijven staan.
         assertTrue(next().plan.any { it.contains("verwerkt-log") })
         assertEquals("DONE", runNext().status)
-        assertEquals(listOf("90000000.jpg", "90000001.jpg"), filesIn(backup))
+        assertEquals(listOf("90000000.jpg", "90000001.jpg"), filesIn(backup) - EXTRA_BACKUPS)
+        // Ook de rest van wat naar de website gaat staat in de back-up, in submappen.
+        assertEquals(listOf("90000000.jpg", "90000001.jpg"), filesIn(backup.resolve("small")))
+        assertEquals(listOf("90000000.jpg", "90000001.jpg"), filesIn(backup.resolve("large")))
+        assertEquals(listOf("90000000.txt", "90000001.txt"), filesIn(backup.resolve("tekst")))
         assertEquals(listOf("90000000.pdf", "90000001.pdf"), filesIn(backupPdf))
         assertFalse(Files.exists(p2zDir.resolve("output")))
         assertFalse(Files.exists(imgDir.resolve("small")))
@@ -287,7 +294,7 @@ class FlowServiceTest {
         assertEquals(listOf("90000000.pdf", "90000001.pdf"), filesIn(remote("/public_html/archief/pdf")))
 
         assertEquals("DONE", runNext().status)
-        assertEquals(listOf("90000000.jpg", "90000001.jpg", "90000002.jpg"), filesIn(backup))
+        assertEquals(listOf("90000000.jpg", "90000001.jpg", "90000002.jpg"), filesIn(backup) - EXTRA_BACKUPS)
         assertEquals(listOf("90000000.pdf", "90000001.pdf"), filesIn(backupPdf), "een afbeelding heeft geen pdf om te bewaren")
         assertEquals(listOf("notes.txt"), filesIn(inbox))
         assertEquals(3, processed.all().size)
@@ -314,7 +321,7 @@ class FlowServiceTest {
         assertEquals("SKIPPED", runNext().status, "geen tekst of pdf om te uploaden")
         assertEquals(emptyList(), filesIn(remote("/public_html/archief/pdf")))
         assertEquals("DONE", runNext().status)
-        assertEquals(listOf("90000000.jpg", "90000001.jpg"), filesIn(backup))
+        assertEquals(listOf("90000000.jpg", "90000001.jpg"), filesIn(backup) - EXTRA_BACKUPS)
         assertEquals(emptyList(), filesIn(backupPdf))
         assertEquals(listOf("small" to 2, "large" to 2, "100pct" to 2, "100pct" to 2), service.summary().map { it.kind to it.count }, "geen regels voor tekst en pdf")
     }
@@ -396,7 +403,7 @@ class FlowServiceTest {
         val done = service.flowView()
         assertTrue(done.finished)
         assertEquals(8, done.current)
-        assertEquals(listOf("90000012.jpg", "90000013.jpg"), filesIn(backup))
+        assertEquals(listOf("90000012.jpg", "90000013.jpg"), filesIn(backup) - EXTRA_BACKUPS)
         assertEquals(listOf("90000012.pdf", "90000013.pdf"), filesIn(backupPdf))
         assertEquals(listOf("notes.txt"), filesIn(mine), "de kopieën en de werkmap zijn opgeruimd")
         assertEquals(listOf("Test Beheerder", "Test Beheerder"), processed.all().map { it.user })

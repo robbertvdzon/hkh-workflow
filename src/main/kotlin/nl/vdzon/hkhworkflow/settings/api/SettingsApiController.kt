@@ -18,6 +18,7 @@ data class SettingsResponse(
     val pdf2zcbsExe: String,
     val perlioUnbuffered: Boolean,
     val remoteFileRequests: Boolean,
+    val remoteCommands: Boolean,
     val sourceFolders: String,
     val useTestZcbs: Boolean,
     val testZcbsUrl: String,
@@ -44,6 +45,8 @@ data class SettingsRequest(
     val perlioUnbuffered: Boolean,
     /** Weggelaten is laten zoals het is. */
     val remoteFileRequests: Boolean? = null,
+    /** Weggelaten is laten zoals het is. */
+    val remoteCommands: Boolean? = null,
     val sourceFolders: String,
     val useTestZcbs: Boolean,
     val leftoversFolder: String,
@@ -67,6 +70,7 @@ class SettingsApiController(private val settingsService: SettingsService, privat
             pdf2zcbsExe = s.pdf2zcbsExe,
             perlioUnbuffered = s.perlioUnbuffered,
             remoteFileRequests = s.remoteFileRequests,
+            remoteCommands = s.remoteCommands,
             sourceFolders = s.sourceFolders,
             useTestZcbs = s.useTestZcbs,
             testZcbsUrl = properties.testZcbsUrl,
@@ -99,6 +103,7 @@ class SettingsApiController(private val settingsService: SettingsService, privat
                 pdf2zcbsExe = body.pdf2zcbsExe,
                 perlioUnbuffered = body.perlioUnbuffered,
                 remoteFileRequests = body.remoteFileRequests ?: current.remoteFileRequests,
+                remoteCommands = body.remoteCommands ?: current.remoteCommands,
                 sourceFolders = body.sourceFolders,
                 useTestZcbs = body.useTestZcbs,
                 leftoversFolder = body.leftoversFolder,

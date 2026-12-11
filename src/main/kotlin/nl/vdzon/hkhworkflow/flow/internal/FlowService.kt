@@ -71,6 +71,18 @@ class FlowService(
     /** Stopt de doorloop van [user] in [collection] (de beheerder): wat loopt wordt gestopt, de werkmappen gaan leeg en de gebruiker moet opnieuw beginnen. */
     fun stop(user: String, collection: String): Boolean = synchronized(flows) { flows.remove(key(user, collection))?.also { it.release() } != null }
 
+    /**
+     * Maakt op verzoek van hkh-admin de doorloop van [user] in [collection] af (upload, back-up en opruimen), als die gebruiker. Een doorloop die er
+     * niet is, wordt niet aangemaakt; de melding noemt dan welke er wel zijn.
+     */
+    fun finishRemotely(user: String, collection: String, skipFailedUpload: Boolean): Pair<Boolean, String> {
+        val flow = synchronized(flows) { flows[key(user, collection)] }
+            ?: return false to ("Er is geen doorloop van \"$user\" in \"$collection\". " +
+                (sessions().filter { it.state() != null }.takeIf { it.isNotEmpty() }
+                    ?.joinToString(prefix = "Wel van: ", postfix = ".") { "${it.owner.ifEmpty { "beheerder" }} in ${it.collection} (fase ${it.flowViewQuietly()})" } ?: "Er is nu geen enkele doorloop."))
+        return Current.runAs(flow.owner, flow.collection) { flow.finishRemotely(skipFailedUpload) }
+    }
+
     private val lastSaved = java.util.IdentityHashMap<FlowSession, String>()
 
     /** Bewaart de stand van elke doorloop in zijn eigen map, zodat hij een herstart overleeft; een doorloop zonder stand krijgt zijn bestand weg. */
@@ -151,4 +163,20 @@ class FlowService(
     fun stepId(type: StepType): Int? = current().stepId(type)
     fun resultFile(kind: String, number: String): Path? = current().resultFile(kind, number)
     fun producedFiles(type: StepType): List<ProducedFile> = current().producedFiles(type)
+}
+
+/**
+ * De opdracht `FINISH_FLOW` van hkh-admin: een doorloop afmaken die bij de upload of de back-up is blijven staan. Argumenten: `user` (de gebruiker van
+ * de doorloop), `collection` (leeg is het archief) en `skipFailedUpload` (`true`: een upload die weigert overslaan in plaats van stoppen).
+ */
+@org.springframework.stereotype.Component
+class RemoteFinishFlow(private val flows: FlowService) : nl.vdzon.hkhworkflow.adminlog.RemoteCommandHandler {
+    override val command = "FINISH_FLOW"
+
+    override fun execute(arguments: Map<String, String>): nl.vdzon.hkhworkflow.adminlog.RemoteCommandResult {
+        val user = arguments["user"].orEmpty().trim()
+        val collection = arguments["collection"].orEmpty().trim().ifEmpty { nl.vdzon.hkhworkflow.settings.WorkflowSettings.COLLECTION }
+        val (ok, message) = flows.finishRemotely(user, collection, arguments["skipFailedUpload"].equals("true", ignoreCase = true))
+        return nl.vdzon.hkhworkflow.adminlog.RemoteCommandResult(ok, message)
+    }
 }

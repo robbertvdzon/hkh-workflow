@@ -39,6 +39,7 @@ function requestOf(s: Settings): SettingsRequest {
     pdf2zcbsExe: s.pdf2zcbsExe,
     perlioUnbuffered: s.perlioUnbuffered,
     remoteFileRequests: s.remoteFileRequests,
+    remoteCommands: s.remoteCommands,
     sourceFolders: s.sourceFolders,
     useTestZcbs: s.useTestZcbs,
     leftoversFolder: s.leftoversFolder,
@@ -99,6 +100,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
         <Check label={<b>Bestanden opvragen voor onderzoek toestaan</b>} checked={form.remoteFileRequests ?? true} onChange={(value) => set("remoteFileRequests", value)}>
           De beheerder van hkh-admin kan dan op afstand een maplijst of bestanden opvragen als er iets misgaat. De app leest alleen, alleen uit de werkmap, de back-upmappen, de mappen met scans en
           zijn eigen logboek, en stuurt nooit instellingen met wachtwoorden. Elk verzoek staat in het app-log.
+        </Check>
+        <Check label={<b>Opdrachten op afstand toestaan</b>} checked={form.remoteCommands ?? true} onChange={(value) => set("remoteCommands", value)}>
+          De beheerder van hkh-admin kan dan op afstand de app laten bijwerken of een doorloop laten afmaken die bij de upload of de back-up is blijven staan. De app kent alleen deze vaste
+          opdrachten en doet daarbij hetzelfde als de knoppen: de upload overschrijft nooit en er wordt pas opgeruimd na de back-up. Elke opdracht staat in het app-log.
         </Check>
 
         <Group title="Bestanden van de server en ZCBS">

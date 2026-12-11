@@ -40,6 +40,7 @@ Feature: Putting new files in ZCBS
     Then Carla has finished
     And the backup has the pdf and the image of record 99068
     And the backup has the pdf and the image of record 99069
+    And the backup also has the small image, the large image and the text of record 99068
     And the originals "kerk.pdf, school.pdf" of Jelly are still there
     And nothing of Carla is left in the work folders
 
@@ -184,6 +185,21 @@ Feature: Putting new files in ZCBS
     Then Carla sees "Overgeslagen: er is niets geüpload"
     When Carla runs the backup
     Then the backup has the pdf and the image of record 99068
+
+  Scenario: hkh-admin finishes a flow from a distance, when nobody is at the server
+    When Carla starts adding new files
+    And Carla picks "kerk.pdf" from Jelly
+    And Carla accepts the offered numbers
+    And hkh-admin tells the app to finish the flow of Carla
+    Then hkh-admin hears that it is not done: "nog niet"
+    When Carla runs pdf2zcbs
+    And Carla approves the result
+    And Carla runs images
+    And hkh-admin tells the app to finish the flow of Carla
+    Then hkh-admin hears that it is done: "Back-up gemaakt"
+    And the server has the pdf, the text and the images of record 99068
+    And the backup has the pdf and the image of record 99068
+    And nothing of Carla is left in the work folders
 
   Scenario: Starting over leaves the originals alone
     When Carla starts adding new files

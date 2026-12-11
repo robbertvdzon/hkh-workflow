@@ -43,3 +43,16 @@ class SpringRestarter(private val context: ConfigurableApplicationContext) : App
         internal fun newThread(task: Runnable): Thread = Thread(task, "update-herstart").apply { isDaemon = false }
     }
 }
+
+/** De opdracht `UPDATE` van hkh-admin: nu bijwerken, precies zoals de knop op de pagina Versie (dus niet zolang er een programma of upload loopt). */
+@Component
+class RemoteUpdate(private val updates: UpdateService) : nl.vdzon.hkhworkflow.adminlog.RemoteCommandHandler {
+    override val command = "UPDATE"
+
+    override fun execute(arguments: Map<String, String>): nl.vdzon.hkhworkflow.adminlog.RemoteCommandResult {
+        val problem = updates.updateNow("hkh-admin (op afstand)")
+        val latest = updates.status().latest?.number
+        return if (problem == null) nl.vdzon.hkhworkflow.adminlog.RemoteCommandResult(true, "Build ${latest ?: "?"} wordt gedownload; daarna start de app opnieuw. De nieuwe versie verschijnt bij Versiewijzigingen.")
+        else nl.vdzon.hkhworkflow.adminlog.RemoteCommandResult(false, problem)
+    }
+}

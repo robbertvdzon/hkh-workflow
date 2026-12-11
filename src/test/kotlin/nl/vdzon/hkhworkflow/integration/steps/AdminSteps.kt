@@ -131,6 +131,33 @@ class AdminSteps {
             TestEnvironment.outside.findAll(WireMock.putRequestedFor(WireMock.urlPathEqualTo("/api/workflow-log/file-requests/$FILES_ID/files"))).none { it.queryParameter("path").firstValue().contains("settings") }
     }
 
+    /** Zet één opdracht klaar zoals hkh-admin dat doet; de app haalt hem bij zijn volgende ronde op (daarna is er weer niets). */
+    private fun adminCommands(id: String, command: String, arguments: Map<String, String>) {
+        val body = """[{"id":"$id","command":"$command","createdBy":"beheerder","arguments":{${arguments.entries.joinToString(",") { "\"${it.key}\":\"${it.value}\"" }}}}]"""
+        val path = WireMock.urlPathEqualTo("/api/workflow-log/commands")
+        TestEnvironment.outside.stubFor(
+            WireMock.get(path).inScenario(id).whenScenarioStateIs(com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED).willReturn(WireMock.okJson(body)).willSetStateTo("opgehaald"),
+        )
+        TestEnvironment.outside.stubFor(WireMock.get(path).inScenario(id).whenScenarioStateIs("opgehaald").willReturn(WireMock.okJson("[]")))
+        TestEnvironment.outside.stubFor(WireMock.post(WireMock.urlPathEqualTo("/api/workflow-log/commands/$id/result")).willReturn(WireMock.noContent()))
+    }
+
+    private fun commandResults(id: String) = TestEnvironment.outside.findAll(WireMock.postRequestedFor(WireMock.urlPathEqualTo("/api/workflow-log/commands/$id/result"))).map { it.bodyAsString }
+
+    @When("hkh-admin tells the app to finish the flow of {word}")
+    fun finishFlow(name: String) = adminCommands(java.util.UUID.randomUUID().toString().also { commandId = it }, "FINISH_FLOW", mapOf("user" to World.actor(name).account, "collection" to "archief"))
+
+    @When("hkh-admin gives the app the unknown command {string}")
+    fun unknownCommand(command: String) = adminCommands(java.util.UUID.randomUUID().toString().also { commandId = it }, command, emptyMap())
+
+    @Then("hkh-admin hears that it is done: {string}")
+    fun commandDone(text: String) = Await.until("de afloop van de opdracht", seconds = 60) { commandResults(commandId).any { it.contains("\"ok\":true") && it.contains(text) } }
+
+    @Then("hkh-admin hears that it is not done: {string}")
+    fun commandRefused(text: String) = Await.until("de weigering van de opdracht", seconds = 60) { commandResults(commandId).any { it.contains("\"ok\":false") && it.contains(text) } }
+
+    private var commandId = ""
+
     @After("@wijzigt-instellingen")
     fun restoreSettings() {
         adminLoggedIn()

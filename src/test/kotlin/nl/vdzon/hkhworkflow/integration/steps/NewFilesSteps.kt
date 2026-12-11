@@ -353,6 +353,11 @@ class NewFilesSteps {
         backupHasImage(number)
     }
 
+    @Then("the backup also has the small image, the large image and the text of record {word}")
+    fun backupHasRest(number: String) = listOf("small/$number.jpg", "large/$number.jpg", "tekst/$number.txt").forEach {
+        assertTrue(Files.isRegularFile(TestEnvironment.backup100pct.resolve(it)), "back-up van $it ontbreekt")
+    }
+
     @Then("the backup has the image of record {word}")
     fun backupHasImage(number: String) = assertTrue(Files.isRegularFile(TestEnvironment.backup100pct.resolve("$number.jpg")), "100pct-back-up van $number ontbreekt")
 

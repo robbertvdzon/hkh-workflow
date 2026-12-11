@@ -56,6 +56,8 @@ object TestEnvironment {
         registry.add("hkh.workflow.update-api") { outside.baseUrl() }
         registry.add("hkh.workflow.file-request-interval-ms") { "1000" }
         registry.add("hkh.workflow.file-request-initial-ms") { "1000" }
+        registry.add("hkh.workflow.remote-command-interval-ms") { "1000" }
+        registry.add("hkh.workflow.remote-command-initial-ms") { "1000" }
     }
 
     /** Een schone stand voor het volgende scenario, voor zover die buiten de app ligt. */
